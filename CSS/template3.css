@@ -1,0 +1,30 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing: border-box;
+}
+.sub-nav-link{
+    color: white;
+    text-decoration: none;
+
+}
+
+
+
+
+
+
+#btn1{
+    background-color: #e33d5c;
+    border: none;
+    color: white;
+    margin-right: 130px;
+    width: 120px;
+    height: 45px;
+}
+
+#btn1:hover{
+    background-color: white;
+    color: black;
+
+}

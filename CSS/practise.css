@@ -1,0 +1,43 @@
+*{
+    margin: 0;
+    padding: 0;
+}
+body{
+    font-family: "Roboto", sans-serif;}
+
+#home-section{
+    background-image: url(../Images/practise-1/home-img-2.jpg);
+    background-repeat: no-repeat;
+    background-size: cover;    
+}
+.img-div{
+    height: 50px;
+    width: 50px;
+}
+.home-row{
+    position:relative;
+    top:60px;
+}
+.btn-more{
+    height: 50px;
+    width: 200px;
+}
+.btn-more:hover,.trial-btn:hover{
+    color: white;
+}
+.left-sec{
+    margin-top: 200px;
+}
+.right-sec{
+    background-color: #bb89ec;
+    border-radius: 60px;  
+}
+.hr{
+    height: 3px !important;
+    color: #ffc107 !important;
+}
+.trial-btn{
+    height: 50px;
+    width: 250px;
+}
+

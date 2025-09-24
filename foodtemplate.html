@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="js/bootstrap.min.js"></script>
+  <link rel="stylesheet" href="bootstrap-5.0.2-dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="CSS/practise3.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap"
+    rel="stylesheet">
+    <script type="text/javascript">
+      function greeting (name, age){
+        document.write( name +  " is "  +  age +" years old ");
+      }
+    </script>
+  <title>Food Template</title>
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-xl">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <image src="Images/practise-3/f4d4da86ac71e8f618a6a46621ce6d05.png" class="img-fluid h-100 w-50"></image>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse  nav-menu" id="navbarSupportedContent">
+        <ul class="navbar-nav  mb-2 mb-lg-0 ">
+          <li class="nav-item">
+            <a class="nav-link text-success " aria-current="page" href="#">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link  text-success" href="#">About</a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle  text-success" href="#" id="navbarDropdown" role="button"
+              data-bs-toggle="dropdown" aria-expanded="false">
+              Service
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+              <li><a class="dropdown-item  text-success" href="#">Service1</a></li>
+              <li><a class="dropdown-item  text-success" href="#">Service2</a></li>
+            </ul>
+          </li>
+          <li class="nav-item ">
+            <a class="nav-link  text-success" href="#">Contact</a>
+          </li>
+
+        </ul>
+
+      </div>
+    </div>
+  </nav>
+  <!-- banner-sec -->
+  <!-- <form action="#" method="post">
+    <input type="text" name="username" placeholder="Enter your Name">
+    <input type="number" name="age" placeholder="Enter Your age">
+
+    <input type="button" onclick="greeting(username.value , age.value)" value="say Hello !">
+  </form> -->
+  <section id="home">
+    <div class="container-fluid home-sec">
+      <div class="row ">
+        <div class="col-md-7 text-white  desc-text">
+          <sup class="display-5 sup-text">Fresh Food</sup>
+          <h1 class="display-1 heading ">Organic</h1>
+          <p class="fs-4">How your food is grown or raised can have a major impact on your mental and emotional health
+            as well as the environment.</p>
+          <button class="btn-learn mt-4 text-white  fs-5">Learn More</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- about-sec -->
+  <script type="text/javascript">
+    let arr = [2,5,7,8,4];
+    let squrt= arr.filter((val)=>{
+      return arr[i]** 2;
+
+    });
+    console.log(squrt)
+    // document.writeln(evenarr);
+  </script>
+  <section id="about">
+    <div class="container-fluid about-sec pt-5 text-white">
+      <div class="row text-center">
+        <div class="col-md-10 offset-md-1 ">
+          <h2>How It Works?</h2>
+          <p class="px-5">Organic agriculture, which is governed by strict government standards, requires that products
+            bearing the organic label are produced without the use of toxic and persistent pesticides and synthetic
+            nitrogen fertilizers, antibiotics, synthetic hormones, genetic engineering or other excluded practices,
+            sewage sludge, or irradiation.</p>
+        </div>
+      </div>
+      <div class="row d-flex justify-content-center">
+        <div class="col-md-3 about-col">
+          <image src="Images/practise-3/sheep-img.jpg" class="img-fluid"></image>
+        </div>
+        <div class="col-md-3 about-col text-center p-4  bg-white text-dark">
+          <h4 class=" pt-3 pb-3">Organic Farm</h4>
+          <p>Organic farming practices reduce pollution, conserve water, reduce soil erosion, increase soil fertility,
+            and use less energy, is also better for birds</p>
+        </div>
+        <div class="col-md-3 about-col">
+          <image src="Images/practise-3/basket-fruit.jpg" class="img-fluid"></image>
+        </div>
+
+      </div>
+      <div class="row mt-4 d-flex justify-content-center">
+        <div class="col-md-3 ">
+          <image src="Images/practise-3/sheep-img.jpg" class="img-fluid"></image>
+        </div>
+        <div class="col-md-3">
+          <image src="Images/practise-3/sheep-img.jpg" class="img-fluid"></image>
+        </div>
+        <div class="col-md-3">
+          <image src="Images/practise-3/sheep-img.jpg" class="img-fluid"></image>
+        </div>
+
+      </div>
+    </div>
+  </section>
+  <div class="container">
+    <div class="row">
+      <div class="col-md-6 bg-success ">hii</div>
+      <div class="col-md-6 bg-primary">hii</div>
+
+    </div>
+  </div>
+
+
+</body>
+
+</html>

@@ -1,0 +1,1602 @@
+//main code
+import React, { useState, useEffect } from "react";
+import * as Yup from "yup";
+import { useFormik } from "formik";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import apiService from "../../services/Services";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { toast } from "react-toastify";
+function Payroll() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const isUpdateMode = !!id; 
+  const [payroll, setPayroll] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState()
+  const [employees, setEmployees] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(new Date()); 
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [basicSalary, setBasicSalary] = useState(null);
+  const [workingDays, setWorkingDays] = useState(null);
+  const [presentDays, setPresentDays] = useState(null);
+  const [totalSalary, setTotalSalary] = useState(0);
+
+  const formik = useFormik({
+    initialValues: {
+      employeeId:"",
+      monthDays: "0",
+      workingDays: "0",
+      presentDays: "0",
+      payPeriodStartDate: "",
+      payPeriodEndDate: "",
+      payDate: "",
+      basicSalary: "0",
+      houseRentAllowance: "0",
+      conveyanceAllowance: "0",
+      otherAllowances: "0",
+      overtimePay: "0",
+      bonuses: "0",
+      grossEarnings: 0,
+      taxDeduction: "0",
+      providentFund: "0",
+      healthInsurance: "0",
+      loanDeductions: "0",
+      otherDeductions: "0",
+      totalDeductions: 0,
+      netSalary:0,
+    },
+    validationSchema: Yup.object({
+      //month:Yup.string().required("select month first !"),
+      employeeId:Yup.string().required("select employee name"),
+      monthDays: Yup.number()
+        .required("months days are required")
+        .min(0, "Enter valid number")
+        .max(31, "value should not be greater than 31"),
+      workingDays: Yup.number()
+        .required("working days are required")
+        .min(0, "Enter valid number")
+        .max(31, "value should not be greter than 31"),
+      presentDays: Yup.number()
+        .required("present days are required")
+        .min(0, "Enter a valid number")
+        .max(31, "value should not be greater than 31"),
+      payPeriodStartDate: Yup.date().required("Start date is required"),
+      payPeriodEndDate: Yup.date()
+        .required("End date is required")
+        .min(
+          Yup.ref("payPeriodStartDate"),
+          "End date must be after start date"
+        ),
+      payDate: Yup.date().required("Pay date is required"),
+        basicSalary: Yup.number()
+          .required("Basic Salary is required")
+          .min(0, "Salary must be positive"),
+        hra: Yup.number()
+          .required("House Rent Allowance is required")
+          .min(0, "Amount must be positive"),
+        conveyanceAllowance: Yup.number()
+          .required("Conveyance Allowance is required")
+          .min(0, "Amount must be positive"),
+        otherAllowances: Yup.number()
+          .required("Other Allowances is required")
+          .min(0, "Amount must be positive"),
+        overtimePay: Yup.number()
+          .required("Overtime Pay is required")
+          .min(0, "Amount must be positive"),
+        bonuses: Yup.number()
+          .required("Bonuses is required")
+          .min(0, "Amount must be positive"),
+        taxDeduction: Yup.number()
+          .required("Tax Deduction is required")
+          .min(0, "Amount must be positive"),
+        providentFund: Yup.number()
+          .required("Provident Fund is required")
+          .min(0, "Amount must be positive"),
+        healthInsurance: Yup.number()
+          .required("Health Insurance is required")
+          .min(0, "Amount must be positive"),
+        loanDeductions: Yup.number()
+          .required("Loan Deductions is required")
+          .min(0, "Amount must be positive"),
+        otherDeductions: Yup.number()
+          .required("Other Deductions is required")
+          .min(0, "Amount must be positive"),
+    }),
+    onSubmit: async (values) => {
+      try {
+            const employeeResponse = await apiService.EmployeeGetData(`employees`); // GET API Call
+            console.log('All employee:', employeeResponse.data);
+            setEmployees(employeeResponse.data);
+        if (isUpdateMode) {
+          await apiService.PayrollUpdateData(`payrolls/${id}`, values); // PUT API Call
+        } else {
+          await apiService.PayrollPostData("payrolls", values); // POST API Call
+          console.log("payroll details", data);
+          setPayroll()
+        }
+        navigate("/payroll-list");
+      } catch (error) {
+        setError(true);
+        console.error("Error:", error);
+      }
+    },
+  });
+  const handleEmployeeChange = async (e) => {
+    const employeeId = e.target.value;
+    setSelectedEmployeeId(employeeId); 
+    formik.setFieldValue("employeeId", employeeId);
+  
+    if (employeeId) {
+      try {
+        const response = await apiService.joiningsGetData(`joinings/employee/${employeeId}`);
+        // Extract salary structure data correctly
+        const salaryData = response.data?.data?.salaryStructure; 
+        const basicSalary = response.data?.data?.salaryStructure?.basicSalary;
+        setBasicSalary(basicSalary)
+
+        if (!salaryData) {
+          console.warn("No salary data found.");
+          return;
+        }
+        console.log("Salary Data:", salaryData);
+        console.log("basicsalary",basicSalary)
+
+         //  Calculate per-day salary if basic salary is available
+         if (basicSalary) {
+          const perDaySalaryCalculation = () => basicSalary / 31;
+          const perDaySalary = perDaySalaryCalculation();
+          console.log("One day salary:", perDaySalary);
+
+          // Store per-day salary in a state or variable if needed
+         // setPerDaySalary(perDaySalary); // If using state
+        }
+          try {
+        const attendanceResponse = await getMonthAttendenceById(employeeId, currentYear, currentMonth);
+        console.log("Attendance Data:", attendanceResponse.data);
+        // You can set this data in state if needed
+        // setAttendanceData(attendanceResponse.data);
+      } catch (attendanceError) {
+        console.error("Error fetching attendance:", attendanceError);
+        toast.error("Failed to load attendance data.");
+      }
+        // Fetch employee attendance details (Assuming the current year and month)
+        const currentYear = new Date().getFullYear();
+        const currentMonth = new Date().getMonth() + 1; // Month is 0-based in JS
+  
+
+        // Calculate gross earnings and total deductions
+        const grossEarnings =
+          (salaryData.basicSalary || 0) +
+          (salaryData.houseRentAllowance || 0) +
+          (salaryData.conveyanceAllowance || 0) +
+          (salaryData.otherAllowances || 0) +
+          (salaryData.overtimePay || 0) +
+          (salaryData.bonuses || 0);
+
+        const totalDeductions =
+          (salaryData.taxDeduction || 0) +
+          (salaryData.providentFund || 0) +
+          (salaryData.healthInsurance || 0) +
+          (salaryData.loanDeductions || 0) +
+          (salaryData.otherDeductions || 0);
+        // Update form values
+        formik.setValues({
+          ...formik.values,
+          basicSalary: salaryData.basicSalary || 0,
+          houseRentAllowance: salaryData.houseRentAllowance || 0,
+          conveyanceAllowance: salaryData.conveyanceAllowance || 0,
+          otherAllowances: salaryData.otherAllowances || 0,
+          overtimePay: salaryData.overtimePay || 0,
+          bonuses: salaryData.bonuses || 0,
+          taxDeduction: salaryData.taxDeduction || 0,
+          providentFund: salaryData.providentFund || 0,
+          healthInsurance: salaryData.healthInsurance || 0,
+          loanDeductions: salaryData.loanDeductions || 0,
+          otherDeductions: salaryData.otherDeductions || 0,
+          grossEarnings: grossEarnings,
+          totalDeductions: totalDeductions,
+        });
+      } catch (error) {
+        setError(true);
+        console.error("Error fetching salary structure:", error);
+        toast.error("Failed to load salary structure.");
+      }
+    }
+  };
+  useEffect(() => {
+    const fetchPayroll = async () => {
+      try {
+        // Fetch all employees
+        const employeeResponse = await apiService.getActiveEmployees("employees");
+        console.log('All Employees:', employeeResponse.data);
+        setEmployees(employeeResponse.data.data);
+         const response = await apiService.PayrollGetData(`payrolls/${id}`);
+         const fetchedPayroll = response.data.data;
+          setLoading(true);
+        // If in update mode, fetch specific leave application details by ID
+        if (isUpdateMode) {
+          const response = await apiService.PayrollGetData(`payrolls/${id}`);
+          console.log('payroll details:', response.data);
+          formik.setValues(formattedPayroll);
+          handleDateChange();
+        }
+      } catch (error) {
+        //toast.error("Error fetching Payroll details.");
+        setError(true)
+        console.error("Error fetching data:", error);
+      }
+    };
+
+    fetchPayroll();
+  }, [id, isUpdateMode]);
+  useEffect(() => {
+    //setWorkingDays(workingDays);
+    //setPresentDays(presentDays);
+    
+    if (basicSalary && workingDays && presentDays) {
+      const salary = (basicSalary / workingDays) * presentDays;
+      setTotalSalary(salary.toFixed(2)); 
+      console.log("Total Salary:", salary.toFixed(2)); 
+    }
+  }, [basicSalary, workingDays, presentDays]); // Recalculate whenever any of these values change
+  // Calculate gross earnings
+  const handleEarningsChange = (e) => {
+    const { name, value } = e.target;
+    formik.setFieldValue(name, value);
+    const grossEarnings =
+      (parseFloat(formik.values.basicSalary) || 0) +
+      (parseFloat(formik.values.houseRentAllowance) || 0) +
+      (parseFloat(formik.values.conveyanceAllowance) || 0) +
+      (parseFloat(formik.values.otherAllowances) || 0) +
+      (parseFloat(formik.values.overtimePay) || 0) +
+      (parseFloat(formik.values.bonuses) || 0);
+    formik.setFieldValue("grossEarnings", grossEarnings);
+  };
+  // Calculate total deductions
+  const handleDeductionsChange = (e) => {
+    const { name, value } = e.target;
+    formik.setFieldValue(name, value);
+    const totalDeductions =
+      (parseFloat(formik.values.taxDeduction) || 0) +
+      (parseFloat(formik.values.providentFund) || 0) +
+      (parseFloat(formik.values.healthInsurance) || 0) +
+      (parseFloat(formik.values.loanDeductions) || 0) +
+      (parseFloat(formik.values.otherDeductions) || 0);
+    formik.setFieldValue("totalDeductions", totalDeductions);
+  };
+  const daysInMonth = (month, year) => {
+    return new Date(year, month, 0).getDate();
+  };
+  // Function to count Sundays in a given month and year
+  const countSundaysInMonth = (month, year) => {
+    let count = 0;
+    for (let day = 1; day <= daysInMonth(month, year); day++) {
+      const date = new Date(year, month - 1, day); 
+      if (date.getDay() === 0) {
+        count++; 
+      }
+    }
+    return count;
+  };
+  const handleDateChange = (date) => {
+    if (!date) return; // Handle null dates
+    setSelectedDate(date);
+    const month = date.getMonth() + 1; // Months are 0-indexed
+    const year = date.getFullYear();
+    // Calculate total days in the month
+    const totalDays = daysInMonth(month, year);
+    // Calculate Sundays in the month
+    const sundays = countSundaysInMonth(month, year);
+    // Calculate working days (excluding Sundays)
+    const workingDays = totalDays - sundays;
+    // Set both fields using Formik
+    formik.setFieldValue("monthDays", totalDays); // Total days of the month
+    formik.setFieldValue("workingDays", workingDays); // Working days excluding Sundays
+    formik.setFieldValue("presentDays", presentDays);
+    console.log("workingdays",workingDays);
+    console.log("presentdays",presentDays);
+};
+// net salary calculation
+const handleNetSalary =()=>{
+  const grossEarnings = formik.values.grossEarnings;
+  const totalDeductions = formik.values.totalDeductions
+  const netSalary = grossEarnings-totalDeductions;
+  formik.setFieldValue("netSalary", netSalary); 
+  console.log("net salary", netSalary)
+}
+useEffect(() => {
+  handleNetSalary();
+}, [formik.values.grossEarnings, formik.values.totalDeductions]);
+  return (
+    <>
+      <div className="container">
+        <div className="card shadow-lg mx-auto custom-card ">
+          <div className="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h4 className="fw-bold">
+              {isUpdateMode ? "Update" : "Add"} Payroll
+            </h4>
+          </div>
+          <form onSubmit={formik.handleSubmit}>
+            <div className="card-body">
+            <div className="row">
+            <h3 className="section-heading p-2">Payroll Period Details</h3>
+              <div className="col-md-4">
+                <label htmlFor="employeeId" className="form-label">Employee:</label>
+                <select id="employeeId" name="employeeId" value={formik.values.employeeId}  onChange={handleEmployeeChange} onBlur={formik.handleBlur} className={`form-select form-select-sm ${formik.touched.employeeId && formik.errors.employeeId ? "is-invalid" : ""}`}>
+                <option value="">Select Employee</option>
+                {employees && employees.length > 0 ? (
+                employees.map((employee) => (
+                <option key={employee.employeeId} value={employee.employeeId}>{employee.firstName} {employee.lastName}</option>
+                ))
+                ) : (
+                <option value="">No Employee available</option>
+                )}
+                </select>
+                    {formik.touched.employeeId && formik.errors.employeeId && (
+                      <div className="invalid-feedback">{formik.errors.employeeId}</div>
+                    )}
+              </div>
+              <div className="col-md-4">
+              <div className="dateinput d-flex flex-column">
+                  <label className="form-label">Month</label>
+                    <DatePicker
+                     selected={selectedDate}
+                     onChange={handleDateChange}
+                     dateFormat="MM/yyyy"
+                     showMonthYearPicker
+                     name="monthDays"
+                     className="form-control form-control-sm w-100"/>
+                  {formik.errors.monthDays && formik.touched.monthDays && (
+                    <div className="text-danger">{formik.errors.monthDays}</div>
+                  )}
+              </div>
+              </div>
+            </div>
+            <div className="row">
+            <div className="col-md-4">
+                <label htmlFor="monthDays">Month Days</label>
+                <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    name="monthDays"
+                    value={formik.values.monthDays}
+                    readOnly
+                />
+            </div>
+              {/* <div className="col-md-4">
+                <label className="form-label">Working Days</label>
+                <input
+                  type="number"
+                  name="workingDays"
+                  className="form-control form-control-sm"
+                  value={formik.values.workingDays}
+                  readOnly
+                />
+                {formik.errors.workingDays && formik.touched.workingDays && (
+                  <div className="text-danger">{formik.errors.workingDays}</div>
+                )}
+              </div> */}
+              <div className="col-md-4">
+                <label htmlFor="workingDays">Working Days</label>
+                <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    name="workingDays"
+                    value={formik.values.workingDays}
+                    readOnly
+                />
+              </div>
+              <div className="col-md-4">
+                <label className="form-label">Present Days</label>
+                <input
+                  type="number"
+                  name="presentDays"
+                  className="form-control form-control-sm"
+                  onChange={formik.handleChange}
+                 // value={formik.values.workingDays}
+                  value={formik.values.presentDays}
+                />
+                {formik.errors.presentDays && formik.touched.presentDays && (
+                  <div className="text-danger">{formik.errors.presentDays}</div>
+                )}
+              </div>
+            </div>
+            {/* <div className="row">
+              <div className="col-md-6 mb-3">
+                <label className="form-label">Present Days</label>
+                <input
+                  type="number"
+                  name="presentDays"
+                  className="form-control form-control-sm"
+                  onChange={formik.handleChange}
+                  value={formik.values.workingDays}
+
+                  // value={formik.values.presentDays}
+                />
+                {formik.errors.presentDays && formik.touched.presentDays && (
+                  <div className="text-danger">{formik.errors.presentDays}</div>
+                )}
+              </div>
+            </div> */}
+            <div className="row">
+              <div className="col-md-4">
+                <label className="form-label">Pay Period Start Date</label>
+                <input
+                  type="date"
+                  name="payPeriodStartDate"
+                  className="form-control form-control-sm"
+                  onChange={formik.handleChange}
+                  value={formik.values.payPeriodStartDate}
+                />
+                {formik.errors.payPeriodStartDate &&
+                  formik.touched.payPeriodStartDate && (
+                    <div className="text-danger">
+                      {formik.errors.payPeriodStartDate}
+                    </div>
+                  )}
+              </div>
+              <div className="col-md-4">
+                <label className="form-label">Pay Period End Date</label>
+                <input
+                  type="date"
+                  name="payPeriodEndDate"
+                  className="form-control form-control-sm"
+                  onChange={formik.handleChange}
+                  value={formik.values.payPeriodEndDate}
+                />
+                {formik.errors.payPeriodEndDate &&
+                  formik.touched.payPeriodEndDate && (
+                    <div className="text-danger">
+                      {formik.errors.payPeriodEndDate}
+                    </div>
+                  )}
+              </div>
+              <div className="col-md-4">
+                <div className="mb-3">
+                  <label className="form-label">Pay Date</label>
+                  <input
+                    type="date"
+                    name="payDate"
+                    className="form-control form-control-sm"
+                    onChange={formik.handleChange}
+                    value={formik.values.payDate}
+                  />
+                  {formik.errors.payDate && formik.touched.payDate && (
+                    <div className="text-danger">{formik.errors.payDate}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+            {/* <div className="row mb-3">
+              <div className="col-md-6">
+                <div className="mb-3">
+                  <label className="form-label">Pay Date</label>
+                  <input
+                    type="date"
+                    name="payDate"
+                    className="form-control form-control-sm"
+                    onChange={formik.handleChange}
+                    value={formik.values.payDate}
+                  />
+                  {formik.errors.payDate && formik.touched.payDate && (
+                    <div className="text-danger">{formik.errors.payDate}</div>
+                  )}
+                </div>
+              </div>
+            </div> */}
+            {/* Payroll Earnings */}
+            <div className="earning-section">
+              <div className="row">
+                <h3 className="section-heading p-2">Salary And Earnings </h3>
+                <div className="col-md-6">
+                  <div className="mb-3">
+                    <label className="form-label">Basic Salary</label>
+                    <input
+                      type="number"
+                      name="basicSalary"
+                      className="form-control form-control-sm"
+                      // onChange={formik.handleChange}
+                      // onChange={() => handleSalary()}                       
+                      value={formik.values.basicSalary}
+                    />
+                    {formik.errors.basicSalary && (
+                      <div className="text-danger">
+                        {formik.errors.basicSalary}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">House Rent Allowance</label>
+                    <input
+                      type="number"
+                      name="houseRentAllowance"
+                      className="form-control form-control-sm"
+                      onChange={handleEarningsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.houseRentAllowance}
+                    />
+                    {formik.errors.houseRentAllowance && (
+                      <div className="text-danger">
+                        {formik.errors.houseRentAllowance}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Conveyance Allowance</label>
+                    <input
+                      type="number"
+                      name="conveyanceAllowance"
+                      className="form-control form-control-sm"
+                      onChange={handleEarningsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.conveyanceAllowance}
+                    />
+                    {formik.errors.conveyanceAllowance && (
+                      <div className="text-danger">
+                        {formik.errors.conveyanceAllowance}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="col-md-6">
+                  <div className="mb-3">
+                    <label className="form-label">Other Allowance</label>
+                    <input
+                      type="number"
+                      name="otherAllowances"
+                      className="form-control form-control-sm"
+                      onChange={handleEarningsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.otherAllowances}
+                    />
+                    {formik.errors.otherAllowances && (
+                      <div className="text-danger">
+                        {formik.errors.otherAllowances}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Overtime Pay</label>
+                    <input
+                      type="number"
+                      name="overtimePay"
+                      className="form-control form-control-sm"
+                      onChange={handleEarningsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.overtimePay}
+                    />
+                    {formik.errors.overtimePay && (
+                      <div className="text-danger">
+                        {formik.errors.overtimePay}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Bonuse</label>
+                    <input
+                      type="number"
+                      name="bonuses"
+                      className="form-control form-control-sm"
+                      onChange={handleEarningsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.bonuses}
+                    />
+                    {formik.errors.bonuses && (
+                      <div className="text-danger">
+                        {formik.errors.bonuses}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="row">
+                <div className="col-md-6">
+                  <div className="mb-3">
+                    <label className="form-label">Gross Earning</label>
+                    <input
+                      type="number"
+                      name="grossEarnings"
+                      className="form-control form-control-sm"
+                      value={formik.values.grossEarnings}
+                      readOnly
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Deductions Section */}
+            <div className="deduction-section">
+              <div className="row">
+                <h3 className="section-heading p-2">Deductions</h3>
+                <div className="col-md-6">
+                  <div className="mb-3">
+                    <label className="form-label">Tax Deduction</label>
+                    <input
+                      type="number"
+                      name="taxDeduction"
+                      className="form-control form-control-sm"
+                      onChange={handleDeductionsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.taxDeduction}
+                    />
+                    {formik.errors.taxDeduction && (
+                      <div className="text-danger">
+                        {formik.errors.taxDeduction}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Provident Fund (PF)</label>
+                    <input
+                      type="number"
+                      name="providentFund"
+                      className="form-control form-control-sm"
+                      onChange={handleDeductionsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.providentFund}
+                    />
+                    {formik.errors.providentFund && (
+                      <div className="text-danger">
+                        {formik.errors.providentFund}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Health Insurance</label>
+                    <input
+                      type="number"
+                      name="healthInsurance"
+                      className="form-control form-control-sm"
+                      onChange={handleDeductionsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.healthInsurance}
+                    />
+                    {formik.errors.healthInsurance && (
+                      <div className="text-danger">
+                        {formik.errors.healthInsurance}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="col-md-6">
+                  <div className="mb-3">
+                    <label className="form-label">Loan Deduction</label>
+                    <input
+                      type="number"
+                      name="loanDeductions"
+                      className="form-control form-control-sm"
+                      onChange={handleDeductionsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.loanDeductions}
+                    />
+                    {formik.errors.loanDeductions && (
+                      <div className="text-danger">
+                        {formik.errors.loanDeductions}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Other Deduction</label>
+                    <input
+                      type="number"
+                      name="otherDeductions"
+                      className="form-control form-control-sm"
+                      onChange={handleDeductionsChange}
+                      // onChange={formik.handleChange}
+                      value={formik.values.otherDeductions}
+                    />
+                    {formik.errors.otherDeductions && (
+                      <div className="text-danger">
+                        {formik.errors.otherDeductions}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label">Total Deduction</label>
+                    <input
+                      type="number"
+                      name="totalDeductions"
+                      className="form-control form-control-sm"
+                      value={formik.values.totalDeductions} 
+                      readOnly
+                    />
+                  </div>
+                  
+                </div>
+              </div>
+              <div className="row">
+                <div className="col-md-6">
+                  <label htmlFor="netsalary">Net Salary</label>
+                  <input type="number" className="form-control form-control-sm" value={formik.values.netSalary}  readOnly/>
+                </div>
+              </div>
+            </div>
+            {/* Submit Button */}
+            <div className="d-flex ">
+              <button
+                type="submit"
+                className="btn btn-success btn-sm m-1"
+                disabled={formik.isSubmitting}>
+                {isUpdateMode ? "Update" : "Submit"}
+              </button>
+              <Link to="/payroll-list" className="btn btn-danger btn-sm m-1">
+                Cancel
+              </Link>
+            </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+}
+export default Payroll;
+
+//payroll with total salary and attendence api 
+//main code
+import React, { useState, useEffect } from "react";
+import * as Yup from "yup";
+import { useFormik } from "formik";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import apiService from "../../services/Services";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { toast } from "react-toastify";
+function Payroll() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const isUpdateMode = !!id;
+  const [payroll, setPayroll] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState();
+  const [employees, setEmployees] = useState([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [basicSalary, setBasicSalary] = useState(null);
+  const [workingDays, setWorkingDays] = useState(null);
+  const [presentDays, setPresentDays] = useState(null);
+  const [totalSalary, setTotalSalary] = useState(0);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedYear, setSelectedYear] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState(null);
+  const [isSalaryCalculated, setIsSalaryCalculated] = useState(false); // Tracks if total salary is calculated
+  const [salaryData, setSalaryData] = useState({
+    originalBasicSalary: 0, 
+    calculatedTotalSalary: 0, 
+  });
+  
+  const formik = useFormik({
+    initialValues: {
+      employeeId: "",
+      monthDays: "0",
+      workingDays: "0",
+      presentDays: "0",
+      payPeriodStartDate: "",
+      payPeriodEndDate: "",
+      payDate: "",
+      basicSalary: "0",
+      houseRentAllowance: "0",
+      conveyanceAllowance: "0",
+      otherAllowances: "0",
+      overtimePay: "0",
+      bonuses: "0",
+      grossEarnings: 0,
+      taxDeduction: "0",
+      providentFund: "0",
+      healthInsurance: "0",
+      loanDeductions: "0",
+      otherDeductions: "0",
+      totalDeductions: 0,
+      netSalary: 0,
+    },
+    // validationSchema: Yup.object({
+    //   month: Yup.string().required("select month first !"),
+    //   employeeId: Yup.string().required("select employee name"),
+    //   monthDays: Yup.number()
+    //     .required("months days are required")
+    //     .min(0, "Enter valid number")
+    //     .max(31, "value should not be greater than 31"),
+    //   workingDays: Yup.number()
+    //     .required("working days are required")
+    //     .min(0, "Enter valid number")
+    //     .max(31, "value should not be greter than 31"),
+    //   presentDays: Yup.number()
+    //     .required("present days are required")
+    //     .min(0, "Enter a valid number")
+    //     .max(31, "value should not be greater than 31"),
+    //   payPeriodStartDate: Yup.date().required("Start date is required"),
+    //   payPeriodEndDate: Yup.date()
+    //     .required("End date is required")
+    //     .min(
+    //       Yup.ref("payPeriodStartDate"),
+    //       "End date must be after start date"
+    //     ),
+    //   payDate: Yup.date().required("Pay date is required"),
+    //   basicSalary: Yup.number()
+    //     .required("Basic Salary is required")
+    //     .min(0, "Salary must be positive"),
+    //totalSalary: Yup.number()
+    //     .required("total Salary is required")
+    //     .min(0, "Salary must be positive"),
+    //   hra: Yup.number()
+    //     .required("House Rent Allowance is required")
+    //     .min(0, "Amount must be positive"),
+    //   conveyanceAllowance: Yup.number()
+    //     .required("Conveyance Allowance is required")
+    //     .min(0, "Amount must be positive"),
+    //   otherAllowances: Yup.number()
+    //     .required("Other Allowances is required")
+    //     .min(0, "Amount must be positive"),
+    //   overtimePay: Yup.number()
+    //     .required("Overtime Pay is required")
+    //     .min(0, "Amount must be positive"),
+    //   bonuses: Yup.number()
+    //     .required("Bonuses is required")
+    //     .min(0, "Amount must be positive"),
+    //   taxDeduction: Yup.number()
+    //     .required("Tax Deduction is required")
+    //     .min(0, "Amount must be positive"),
+    //   providentFund: Yup.number()
+    //     .required("Provident Fund is required")
+    //     .min(0, "Amount must be positive"),
+    //   healthInsurance: Yup.number()
+    //     .required("Health Insurance is required")
+    //     .min(0, "Amount must be positive"),
+    //   loanDeductions: Yup.number()
+    //     .required("Loan Deductions is required")
+    //     .min(0, "Amount must be positive"),
+    //   otherDeductions: Yup.number()
+    //     .required("Other Deductions is required")
+    //     .min(0, "Amount must be positive"),
+    // }),
+    onSubmit: async (values) => {
+      const payload = {
+        employee: values.employeeId,    
+      };
+      try {
+        const employeeResponse = await apiService.getActiveEmployees(`employees`); // GET API Call
+        console.log("All employee:", employeeResponse.data);
+        setEmployees(employeeResponse.data);
+        if (isUpdateMode) {
+          await apiService.PayrollUpdateData(`payrolls/${id}`, values); // PUT API Call
+        } else {
+          await apiService.PayrollPostData("payrolls", payload); // POST API Call
+          console.log("payroll details", data);
+          setPayroll();
+        }
+        navigate("/payroll-list");
+      } catch (error) {
+        setError(true);
+        console.error("Error:", error);
+      }
+    },
+  });
+  const handleEmployeeChange = async (e) => {
+    const employeeId = e.target.value;
+    console.log("Selected Employee:", employeeId);
+    setSelectedEmployeeId(employeeId);
+    if (!employeeId) return;
+    formik.setFieldValue("employeeId", employeeId);
+    try {
+      const response = await apiService.joiningsGetData(
+        `joinings/employee/${employeeId}`
+      );
+      const salaryData = response.data?.data?.salaryStructure || {};
+      const empBasicSalary = salaryData.basicSalary || 0;
+    
+      // setSalaryData((prev) => ({
+      //   ...prev,
+      //   originalBasicSalary: empBasicSalary,
+      // }));
+      
+      // formik.setFieldValue("basicSalary", empBasicSalary);
+    //setBasicSalary(empBasicSalary); // Store initial basic salary
+    //setIsSalaryCalculated(false); // Reset calculation flag
+      formik.setValues({
+        ...formik.values,
+        employeeId,
+        basicSalary: empBasicSalary,
+        //basicSalary: salaryData.basicSalary || 0,
+        houseRentAllowance: salaryData.houseRentAllowance || 0,
+        conveyanceAllowance: salaryData.conveyanceAllowance || 0,
+        otherAllowances: salaryData.otherAllowances || 0,
+        overtimePay: salaryData.overtimePay || 0,
+        bonuses: salaryData.bonuses || 0,
+        grossEarnings: salaryData.grossEarnings || 0,
+        taxDeduction: salaryData.taxDeduction || 0,
+        providentFund: salaryData.providentFund || 0,
+        healthInsurance: salaryData.healthInsurance || 0,
+        loanDeductions: salaryData.loanDeductions || 0,
+        otherDeductions: salaryData.otherDeductions || 0,
+        totalDeductions: salaryData.totalDeductions || 0,
+      });
+      console.log("Basic Salary Fetched:", empBasicSalary); // Debugging
+
+    } catch (error) {
+      console.error("Error fetching salary structure:", error);
+      toast.error("Failed to load salary structure.");
+    }
+  };
+  
+  // Month  Year select  function call 
+  const handleDateChange = async (date) => {
+    if (!date) return;
+    setSelectedDate(date);
+    const month = date.getMonth() + 1;
+    const year = date.getFullYear();
+    setSelectedMonth(month);
+    setSelectedYear(year);
+    formik.setFieldValue("month", month);
+    formik.setFieldValue("year", year);
+    console.log("Selected Month:", month);
+    console.log("Selected Year:", year);
+    // Calculate total days in the month
+    const totalDays = daysInMonth(month, year);
+    // Calculate Sundays in the month
+    const sundays = countSundaysInMonth(month, year);
+    // Calculate working days (excluding Sundays)
+    const workingDays = totalDays - sundays;
+    // Set both fields using Formik
+    formik.setFieldValue("monthDays", totalDays); // Total days of the month
+    formik.setFieldValue("workingDays", workingDays); // Working days excluding Sundays
+    console.log("workingdays", workingDays);
+    // API Call for Attendance Data
+    if (selectedEmployeeId) {
+      await fetchAttendanceData(selectedEmployeeId, year, month);
+    }
+  };
+  // Attendance Fetch function
+  const fetchAttendanceData = async (employeeId, year, month) => {
+    // console.log("Fetching attendance for:", { employeeId, year, month }); //
+    try {
+      const attendanceResponse = await apiService.getMonthAttendenceById(
+        employeeId,
+        year,
+        month
+      );
+      console.log("Attendance Data:", attendanceResponse);
+
+      const presentDays = attendanceResponse?.data?.data?.presentDays || 0;
+
+      //  Formik मध्ये Present Days सेट करा
+      setPresentDays(presentDays);
+      formik.setFieldValue("presentDays", presentDays);
+    } catch (error) {
+      console.error("Error fetching attendance:", error);
+      toast.error("Failed to load attendance data.");
+    }
+  };
+  useEffect(() => {
+    if (presentDays !== null) {
+      console.log("Updating Formik Present Days:", presentDays);
+      formik.setFieldValue("presentDays", presentDays);
+    }
+  }, [presentDays]);
+  // useEffect(() => {
+  //   if (formik.values.basicSalary && formik.values.workingDays && formik.values.presentDays) {
+  //     const salary = (formik.values.basicSalary / formik.values.workingDays) * formik.values.presentDays;
+  //     setTotalSalary(salary.toFixed(2));
+  //     console.log("Total Salary:", salary.toFixed(2));
+
+  //    //formik.setFieldValue("basicSalary", basicSalary);
+  //     formik.setFieldValue("totalSalary", salary.toFixed(2)); 
+  //     console.log("Total Salary:", salary.toFixed(2));
+  //   }
+  // }, [formik.values.basicSalary, formik.values.workingDays, formik.values.presentDays]);
+
+  useEffect(() => {
+    if (
+      formik.values.basicSalary &&
+      formik.values.workingDays &&
+      formik.values.presentDays
+    ) {
+      const totalSalary =
+        (formik.values.basicSalary / formik.values.workingDays) *
+        formik.values.presentDays;
+        // setSalaryData((prev) => ({
+        //   ...prev,
+        //   calculatedTotalSalary: salary.toFixed(2),
+        // }));
+        // formik.setFieldValue("totalSalary", salary.toFixed(2));
+       setBasicSalary(totalSalary.toFixed(2));
+     setIsSalaryCalculated(true); // Set flag to indicate salary is calculated
+     formik.setFieldValue("totalSalary", totalSalary.toFixed(2)); // ✅ Formik ला Update करा
+
+      console.log("total",totalSalary)
+    }
+  }, [formik.values.basicSalary, formik.values.workingDays, formik.values.presentDays]);
+  
+  useEffect(() => {
+    const fetchPayroll = async () => {
+      try {
+        // Fetch all employees
+        const employeeResponse = await apiService.getActiveEmployees(
+          "employees"
+        );
+        console.log("All Employees:", employeeResponse.data);
+        setEmployees(employeeResponse.data.data);
+        const response = await apiService.PayrollGetData(`payrolls/${id}`);
+        const fetchedPayroll = response.data.data;
+        setLoading(true);
+        // If in update mode, fetch specific leave application details by ID
+        if (isUpdateMode) {
+          const response = await apiService.PayrollGetData(`payrolls/${id}`);
+          console.log("payroll details:", response.data);
+          formik.setValues(formattedPayroll);
+          handleDateChange();
+        }
+      } catch (error) {
+        //toast.error("Error fetching Payroll details.");
+        setError(true);
+        console.error("Error fetching data:", error);
+      }
+    };
+    fetchPayroll();
+  }, [id, isUpdateMode]);
+  
+  // const handleEarningsChange = (e) => {
+  //   const { name, value } = e.target;
+  //   formik.setFieldValue(name, value);
+  //   const grossEarnings =
+  //     (parseFloat(formik.values.basicSalary) || (formik.values.totalSalary)) +
+  //     (parseFloat(formik.values.houseRentAllowance) || 0) +
+  //     (parseFloat(formik.values.conveyanceAllowance) || 0) +
+  //     (parseFloat(formik.values.otherAllowances) || 0) +
+  //     (parseFloat(formik.values.overtimePay) || 0) +
+  //     (parseFloat(formik.values.bonuses) || 0);
+  //       // If total salary is calculated, include it in gross earnings
+  // const totalSalary = parseFloat(formik.values.basicSalary) || 0;
+  // const finalGrossEarnings = grossEarnings + totalSalary;
+  //  // formik.setFieldValue("grossEarnings", grossEarnings);
+   
+  // formik.setFieldValue("grossEarnings", finalGrossEarnings);
+  // };
+  // Calculate total deductions
+  // handleEarningsChange फक्त editable fields साठी वापरणार
+const handleEarningsChange = (e) => {
+  const { name, value } = e.target;
+  formik.setFieldValue(name, value);
+};
+
+// Readonly fields update grossEarnings  useEffect 
+useEffect(() => {
+  let salaryToConsider = parseFloat(formik.values.basicSalary) || 0;
+
+  if (formik.values.totalSalary && formik.values.totalSalary !== "0.00") {
+    salaryToConsider = parseFloat(formik.values.totalSalary) || 0;
+  }
+
+  const grossEarnings =
+    salaryToConsider +
+    (parseFloat(formik.values.houseRentAllowance) || 0) +
+    (parseFloat(formik.values.conveyanceAllowance) || 0) +
+    (parseFloat(formik.values.otherAllowances) || 0) +
+    (parseFloat(formik.values.overtimePay) || 0) +
+    (parseFloat(formik.values.bonuses) || 0);
+
+  formik.setFieldValue("grossEarnings", grossEarnings.toFixed(2));
+
+}, [
+  formik.values.basicSalary,  // ReadOnly dependent variable
+  formik.values.totalSalary,  // ReadOnly dependent variable
+  formik.values.houseRentAllowance, 
+  formik.values.conveyanceAllowance, 
+  formik.values.otherAllowances, 
+  formik.values.overtimePay, 
+  formik.values.bonuses
+]);
+
+  useEffect(() => {
+    // Gross Earnings कॅल्क्युलेट करणे
+    let salaryToConsider = parseFloat(formik.values.basicSalary) || 0;
+  
+    // जर Total Salary कॅल्क्युलेट झाली असेल तर ती Consider करावी
+    if (formik.values.totalSalary && formik.values.totalSalary !== "0.00") {
+      salaryToConsider = parseFloat(formik.values.totalSalary) || 0;
+    }
+  
+    // Gross Earnings Calculate करणे
+    const grossEarnings =
+      salaryToConsider +
+      (parseFloat(formik.values.houseRentAllowance) || 0) +
+      (parseFloat(formik.values.conveyanceAllowance) || 0) +
+      (parseFloat(formik.values.otherAllowances) || 0) +
+      (parseFloat(formik.values.overtimePay) || 0) +
+      (parseFloat(formik.values.bonuses) || 0);
+  
+    // Gross Earnings Update करणे
+    formik.setFieldValue("grossEarnings", grossEarnings.toFixed(2));
+  
+  }, [
+    formik.values.totalSalary, 
+    formik.values.houseRentAllowance, 
+    formik.values.conveyanceAllowance, 
+    formik.values.otherAllowances, 
+    formik.values.overtimePay, 
+    formik.values.bonuses
+  ]);
+  
+  const handleDeductionsChange = (e) => {
+    const { name, value } = e.target;
+    formik.setFieldValue(name, value);
+    const totalDeductions =
+      (parseFloat(formik.values.taxDeduction) || 0) +
+      (parseFloat(formik.values.providentFund) || 0) +
+      (parseFloat(formik.values.healthInsurance) || 0) +
+      (parseFloat(formik.values.loanDeductions) || 0) +
+      (parseFloat(formik.values.otherDeductions) || 0);
+    formik.setFieldValue("totalDeductions", totalDeductions);
+  };
+  const daysInMonth = (month, year) => {
+    return new Date(year, month, 0).getDate();
+  };
+  // Function to count Sundays in a given month and year
+  const countSundaysInMonth = (month, year) => {
+    let count = 0;
+    for (let day = 1; day <= daysInMonth(month, year); day++) {
+      const date = new Date(year, month - 1, day);
+      if (date.getDay() === 0) {
+        count++;
+      }
+    }
+    return count;
+  };
+  // net salary calculation
+  const handleNetSalary = () => {
+    const grossEarnings = formik.values.grossEarnings;
+    const totalDeductions = formik.values.totalDeductions;
+    const netSalary = grossEarnings - totalDeductions;
+    formik.setFieldValue("netSalary", netSalary);
+    console.log("net salary", netSalary);
+  };
+  useEffect(() => {
+    handleNetSalary();
+  }, [formik.values.grossEarnings, formik.values.totalDeductions]);
+  return (
+    <>
+      <div className="container">
+        <div className="card shadow-lg mx-auto custom-card ">
+          <div className="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h4 className="fw-bold">
+              {isUpdateMode ? "Update" : "Add"} Payroll
+            </h4>
+          </div>
+          <form onSubmit={formik.handleSubmit}>
+            <div className="card-body">
+              <div className="row">
+                <h3 className="section-heading p-2">Payroll Period Details</h3>
+                <div className="col-md-4">
+                  <label htmlFor="employeeId" className="form-label">
+                    Employee:
+                  </label>
+                  <select
+                    id="employeeId"
+                    name="employeeId"
+                    value={formik.values.employeeId}
+                    onChange={handleEmployeeChange}
+                    onBlur={formik.handleBlur}
+                    className={`form-select form-select-sm ${
+                      formik.touched.employeeId && formik.errors.employeeId
+                        ? "is-invalid"
+                        : ""
+                    }`}
+                  >
+                    <option value="">Select Employee</option>
+                    {employees && employees.length > 0 ? (
+                      employees.map((employee) => (
+                        <option
+                          key={employee.employeeId}
+                          value={employee.employeeId}
+                        >
+                          {employee.firstName} {employee.lastName}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="">No Employee available</option>
+                    )}
+                  </select>
+                  {formik.touched.employeeId && formik.errors.employeeId && (
+                    <div className="invalid-feedback">
+                      {formik.errors.employeeId}
+                    </div>
+                  )}
+                </div>
+                <div className="col-md-4">
+                  <div className="dateinput d-flex flex-column">
+                    <label className="form-label">Month</label>
+                    <DatePicker
+                      selected={selectedDate}
+                      onChange={handleDateChange}
+                      dateFormat="MM/yyyy"
+                      showMonthYearPicker
+                      name="monthDays"
+                      autoComplete="off"
+                      className="form-control form-control-sm w-100"
+                    />
+                    {formik.errors.monthDays && formik.touched.monthDays && (
+                      <div className="text-danger">
+                        {formik.errors.monthDays}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="row">
+                <div className="col-md-4">
+                  <label htmlFor="monthDays">Month Days</label>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    name="monthDays"
+                    value={formik.values.monthDays}
+                    readOnly
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label htmlFor="workingDays">Working Days</label>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    name="workingDays"
+                    value={formik.values.workingDays}
+                    readOnly
+                  />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label">Present Days</label>
+                  <input
+                    type="number"
+                    name="presentDays"
+                    className="form-control form-control-sm"
+                   //  onChange={formik.handleChange}
+                    value={formik.values.presentDays}
+                  />
+                  {formik.errors.presentDays && formik.touched.presentDays && (
+                    <div className="text-danger">
+                      {formik.errors.presentDays}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="row">
+                <div className="col-md-4">
+                  <label className="form-label">Pay Period Start Date</label>
+                  <input
+                    type="date"
+                    name="payPeriodStartDate"
+                    className="form-control form-control-sm"
+                    onChange={formik.handleChange}
+                    value={formik.values.payPeriodStartDate}
+                  />
+                  {formik.errors.payPeriodStartDate &&
+                    formik.touched.payPeriodStartDate && (
+                      <div className="text-danger">
+                        {formik.errors.payPeriodStartDate}
+                      </div>
+                    )}
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label">Pay Period End Date</label>
+                  <input
+                    type="date"
+                    name="payPeriodEndDate"
+                    className="form-control form-control-sm"
+                    onChange={formik.handleChange}
+                    value={formik.values.payPeriodEndDate}
+                  />
+                  {formik.errors.payPeriodEndDate &&
+                    formik.touched.payPeriodEndDate && (
+                      <div className="text-danger">
+                        {formik.errors.payPeriodEndDate}
+                      </div>
+                    )}
+                </div>
+                <div className="col-md-4">
+                  <div className="mb-3">
+                    <label className="form-label">Pay Date</label>
+                    <input
+                      type="date"
+                      name="payDate"
+                      className="form-control form-control-sm"
+                      onChange={formik.handleChange}
+                      value={formik.values.payDate}
+                    />
+                    {formik.errors.payDate && formik.touched.payDate && (
+                      <div className="text-danger">{formik.errors.payDate}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Payroll Earnings */}
+              <div className="earning-section">
+                <div className="row">
+                  <h3 className="section-heading p-2">Salary And Earnings </h3>
+                  <div className="col-md-6">
+                    <div className="mb-3">
+                      {/* <label className="form-label">Basic Salary</label> */}
+                      {/* <input
+                        type="number"
+                        name="basicSalary"
+                        className="form-control form-control-sm"
+                       // onChange={formik.handleChange}
+                        //onChange={handleSalaryChange}
+                        onChange={formik.handleChange}
+                        value={formik.values.basicSalary}
+                        readOnly
+                      />
+                      {formik.errors.basicSalary && (
+                        <div className="text-danger">
+                          {formik.errors.basicSalary}
+                        </div>
+                      )} */}
+                      <div className="mb-3">
+                          <label className="form-label">Basic Salary</label>
+                          <input
+                            type="number"
+                            name="basicSalary"
+                            className="form-control form-control-sm"
+                            value={formik.values.basicSalary || ""}
+                            readOnly
+                          />
+                          {formik.errors.basicSalary && (
+                        <div className="text-danger">
+                          {formik.errors.basicSalary}
+                        </div>
+                      )} 
+                      </div>
+                      <div className="mb-3">
+                          <label className="form-label">Total Salary</label>
+                          <input
+                            type="number"
+                            name="totalSalary"
+                            className="form-control form-control-sm"
+                            value={formik.values.totalSalary || ""}
+                            readOnly
+                          />
+                          {formik.errors.totalSalary && (
+                        <div className="text-danger">
+                          {formik.errors.totalSalary}
+                        </div>
+                      )} 
+                      </div>
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">House Rent Allowance</label>
+                      <input
+                        type="number"
+                        name="houseRentAllowance"
+                        className="form-control form-control-sm"
+                        onChange={handleEarningsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.houseRentAllowance}
+                      />
+                      {formik.errors.houseRentAllowance && (
+                        <div className="text-danger">
+                          {formik.errors.houseRentAllowance}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Conveyance Allowance</label>
+                      <input
+                        type="number"
+                        name="conveyanceAllowance"
+                        className="form-control form-control-sm"
+                       onChange={handleEarningsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.conveyanceAllowance}
+                      />
+                      {formik.errors.conveyanceAllowance && (
+                        <div className="text-danger">
+                          {formik.errors.conveyanceAllowance}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="col-md-6">
+                    <div className="mb-3">
+                      <label className="form-label">Other Allowance</label>
+                      <input
+                        type="number"
+                        name="otherAllowances"
+                        className="form-control form-control-sm"
+                        onChange={handleEarningsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.otherAllowances}
+                      />
+                      {formik.errors.otherAllowances && (
+                        <div className="text-danger">
+                          {formik.errors.otherAllowances}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Overtime Pay</label>
+                      <input
+                        type="number"
+                        name="overtimePay"
+                        className="form-control form-control-sm"
+                       onChange={handleEarningsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.overtimePay}
+                      />
+                      {formik.errors.overtimePay && (
+                        <div className="text-danger">
+                          {formik.errors.overtimePay}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Bonuse</label>
+                      <input
+                        type="number"
+                        name="bonuses"
+                        className="form-control form-control-sm"
+                        onChange={handleEarningsChange}
+                        //onChange={formik.handleChange}
+                        value={formik.values.bonuses}
+                      />
+                      {formik.errors.bonuses && (
+                        <div className="text-danger">
+                          {formik.errors.bonuses}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="row">
+                  <div className="col-md-6">
+                    <div className="mb-3">
+                      <label className="form-label">Gross Earning</label>
+                      <input
+                        type="number"
+                        name="grossEarnings"
+                        className="form-control form-control-sm"
+                        value={formik.values.grossEarnings}
+                        readOnly
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {/* Deductions Section */}
+              <div className="deduction-section">
+                <div className="row">
+                  <h3 className="section-heading p-2">Deductions</h3>
+                  <div className="col-md-6">
+                    <div className="mb-3">
+                      <label className="form-label">Tax Deduction</label>
+                      <input
+                        type="number"
+                        name="taxDeduction"
+                        className="form-control form-control-sm"
+                        onChange={handleDeductionsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.taxDeduction}
+                      />
+                      {formik.errors.taxDeduction && (
+                        <div className="text-danger">
+                          {formik.errors.taxDeduction}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Provident Fund (PF)</label>
+                      <input
+                        type="number"
+                        name="providentFund"
+                        className="form-control form-control-sm"
+                        onChange={handleDeductionsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.providentFund}
+                      />
+                      {formik.errors.providentFund && (
+                        <div className="text-danger">
+                          {formik.errors.providentFund}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Health Insurance</label>
+                      <input
+                        type="number"
+                        name="healthInsurance"
+                        className="form-control form-control-sm"
+                        onChange={handleDeductionsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.healthInsurance}
+                      />
+                      {formik.errors.healthInsurance && (
+                        <div className="text-danger">
+                          {formik.errors.healthInsurance}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="col-md-6">
+                    <div className="mb-3">
+                      <label className="form-label">Loan Deduction</label>
+                      <input
+                        type="number"
+                        name="loanDeductions"
+                        className="form-control form-control-sm"
+                        onChange={handleDeductionsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.loanDeductions}
+                      />
+                      {formik.errors.loanDeductions && (
+                        <div className="text-danger">
+                          {formik.errors.loanDeductions}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Other Deduction</label>
+                      <input
+                        type="number"
+                        name="otherDeductions"
+                        className="form-control form-control-sm"
+                        onChange={handleDeductionsChange}
+                        // onChange={formik.handleChange}
+                        value={formik.values.otherDeductions}
+                      />
+                      {formik.errors.otherDeductions && (
+                        <div className="text-danger">
+                          {formik.errors.otherDeductions}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label">Total Deduction</label>
+                      <input
+                        type="number"
+                        name="totalDeductions"
+                        className="form-control form-control-sm"
+                        value={formik.values.totalDeductions}
+                        readOnly
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="row">
+                  <div className="col-md-6">
+                    <label htmlFor="netsalary">Net Salary</label>
+                    <input
+                      type="number"
+                      className="form-control form-control-sm"
+                      value={formik.values.netSalary}
+                      readOnly
+                    />
+                  </div>
+                </div>
+              </div>
+              {/* Submit Button */}
+              <div className="d-flex ">
+                <button
+                  type="submit"
+                  className="btn btn-success btn-sm m-1"
+                  disabled={formik.isSubmitting}
+                >
+                  {isUpdateMode ? "Update" : "Submit"}
+                </button>
+                <Link to="/payroll-list" className="btn btn-danger btn-sm m-1">
+                  Cancel
+                </Link>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+}
+export default Payroll;
+
+
+
+
+

@@ -1,0 +1,2 @@
+1. Event Capturing- event are handled from outermost element to innermost element
+2.Event Bubbling- event are handled from innermost element to outermost element

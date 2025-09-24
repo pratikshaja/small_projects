@@ -1,0 +1,57 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+
+}
+body{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #222;
+}
+body.on{
+    background-color: radial-gradient(#555,#000);
+}
+.wire{
+    position: absolute;
+    left: calc(50% -2px) ;
+    bottom: 50%;
+    height: 60vh;
+    width: 3px;
+    background-color: #000;
+}
+.bulb{
+    position: relative;
+     z-index: 2;
+     height: 80px;
+     width: 80px;
+     background: transparent;
+}
+.bulb i{
+    font-size: 5rem;
+    position: absolute;
+    top: 90%;
+    left: 5%;
+    color: #444;
+    transform: translate(-50% , -50%) rotate(180deg);
+}
+.switch{
+    position: absolute;
+    top:60px;
+    background-color:#fff;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    right: 30px;
+    height: 30px;
+    width: 30px;
+}
+.on .bulb i{
+    color: rgb(220, 220, 11);
+}
+.on .switch{
+    background-color: #4caf50;
+}

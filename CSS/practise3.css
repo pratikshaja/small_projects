@@ -1,0 +1,40 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Open Sans", sans-serif;}
+nav{
+    background-color: #ddf1d0;
+    border-bottom: white;
+}
+.home-sec{
+    background-image: url(../Images/practise-3/vege-back.jpg);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+.btn-learn{
+    background-color: #61a734;
+    width: 200px;
+    padding: 15px;
+    border: none;
+}
+.sup-text{
+    font-size: 30px;
+    font-style: italic;
+    font-weight: 500;
+}
+.desc-text{
+    padding: 100px;
+}
+.heading{
+    font-weight: 500;
+    padding-bottom: 40px;
+}
+/* about-sec */
+.about-sec{
+    background-color: #61a734;
+}
+.about-col{
+    height: 200px;
+}
